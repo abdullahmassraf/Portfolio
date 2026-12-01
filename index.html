@@ -2178,7 +2178,7 @@ function disposeScene(d){
 async function initCardViewer(id,buffer){
   const wrap=document.getElementById('viewer-'+id); if(!wrap) throw new Error('Viewer container missing');
   const W=Math.max(1,wrap.clientWidth),H=Math.max(1,wrap.clientHeight||300),isMob=mobileLike();
-  const renderer=new THREE.WebGLRenderer({antialias:!isMob&&PERF.antialias,alpha:false,powerPreference:'high-performance',precision:'mediump'});
+  const renderer=new THREE.WebGLRenderer({antialias:!isMob&&PERF.antialias,alpha:true,powerPreference:'high-performance',precision:'mediump'});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,PERF.pixelRatioCap));renderer.setSize(W,H);renderer.outputColorSpace=THREE.SRGBColorSpace||renderer.outputColorSpace;
   renderer.domElement.style.cssText='display:block;width:100%!important;height:100%!important;touch-action:none;';
   wrap.appendChild(renderer.domElement);
@@ -2190,7 +2190,7 @@ async function initCardViewer(id,buffer){
   const ro=new ResizeObserver(()=>{const w=Math.max(1,wrap.clientWidth),h=Math.max(1,wrap.clientHeight);renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();});ro.observe(wrap);
   const io=new IntersectionObserver(es=>{active=es[0]?.isIntersecting===true;if(!active&&raf){cancelAnimationFrame(raf);raf=0;}else if(active&&!raf){last=performance.now();raf=requestAnimationFrame(loop);}},{threshold:.08});io.observe(wrap);
   let raf=0;
-  function loop(t){if(!active){raf=0;return;} if(t-last>=PERF.frameGap){renderer.setClearColor(new THREE.Color(getBgHex()),1);renderer.render(d.scene,camera);last=t;} raf=requestAnimationFrame(loop);}
+  function loop(t){if(!active){raf=0;return;} if(t-last>=PERF.frameGap){renderer.setClearColor(0,0);renderer.render(d.scene,camera);last=t;} raf=requestAnimationFrame(loop);}
   if(active) raf=requestAnimationFrame(loop);
   viewerData[id]={...d,renderer,camera,orbit,wrap,cleanup(){cancelAnimationFrame(raf);io.disconnect();ro.disconnect();orbit.destroy();disposeScene(d);renderer.dispose();renderer.domElement.remove();}};
 }

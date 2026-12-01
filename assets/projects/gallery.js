@@ -67,7 +67,8 @@
     slide.addEventListener('click', event => {
       if (dragged) {
         event.preventDefault();
-      } else {
+      } else if (index !== active) {
+        event.preventDefault();
         select(index);
       }
     });

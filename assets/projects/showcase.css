@@ -247,3 +247,22 @@ html:not([data-theme="light"]) :is(.aether-media img,.aether-media video,.orbit-
 html:not([data-theme="light"]) :is(.portrait-frame img,.rover-photo-block img) { filter: brightness(.88) saturate(.92); }
 [data-theme="light"] :is(.motion-poster img,.orbit-slide:not([href="#project-aether"]) img,.orbit-slide canvas,.scan-stage canvas) { filter: invert(1) hue-rotate(180deg); }
 [data-theme="light"] .hero .scan-stage { background: transparent; }
+
+/* Use the navigation's lettering and plain text treatment for actions. */
+:root { --interface-font: 'Roboto Mono', monospace; }
+nav .nav-links a, #themeToggle, .hero-actions a, .btn-base,
+#projects :is(.expand-btn,.viewer-label,.v-btn,.tag), .orbit-controls {
+  font-family: var(--interface-font);
+  font-size: .72rem;
+  font-weight: 400;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+#projects :is(.expand-btn,.v-btn), #themeToggle {
+  border: 0; background: transparent; border-radius: 0;
+  box-shadow: none; backdrop-filter: none; padding-inline: 0;
+  color: var(--text2);
+}
+#projects :is(.expand-btn,.v-btn):hover, #themeToggle:hover { color: var(--text); text-decoration: underline; text-underline-offset: .35em; }
+#projects .viewer-wrap, #projects .motion-poster { background: transparent; }
+[data-theme="light"] #projects .motion-poster img { filter: brightness(.76) contrast(1.08); }
