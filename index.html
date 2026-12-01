@@ -2199,6 +2199,7 @@ function cardModelError(id,err){
   const wrap=document.getElementById('viewer-'+id),btn=document.getElementById('toggle-'+id),fsBtn=document.getElementById('fs-'+id);
   console.error('3D model error',id,err);
   wrap.classList.remove('open');
+  btn.setAttribute('aria-expanded','false');
   btn.disabled=false;btn.textContent='3D model unavailable';btn.title='The model asset could not be loaded. Keep the assets/models folder next to index.html.';fsBtn.style.display='none';
   viewerInited[id]=false;
 }
@@ -2206,6 +2207,7 @@ function cardModelError(id,err){
 async function toggle3D(id){
   const wrap=document.getElementById('viewer-'+id),btn=document.getElementById('toggle-'+id),fsBtn=document.getElementById('fs-'+id);
   const open=wrap.classList.toggle('open');
+  btn.setAttribute('aria-expanded',String(open));
   btn.classList.toggle('active',open);fsBtn.style.display=open?'inline-flex':'none';
   if(!open){viewerData[id]?.cleanup?.();viewerData[id]=null;viewerInited[id]=false;btn.textContent='Show 3D Model';return;}
   if(viewerInited[id]){btn.textContent='Hide 3D Model';return;}

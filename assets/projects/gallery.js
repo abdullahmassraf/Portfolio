@@ -14,13 +14,25 @@
     artwork.src = 'assets/projects/' + id + '-solid.webp';
     artwork.alt = viewer.closest('.project-card').querySelector('.card-title').textContent.trim();
     poster.append(artwork);
-    viewer.after(poster);
+    const modelArea = document.createElement('div');
+    modelArea.className = 'model-area';
+    viewer.before(modelArea);
+    const toggle = document.getElementById('toggle-' + id);
+    toggle.setAttribute('aria-controls', viewer.id);
+    toggle.setAttribute('aria-expanded', 'false');
+    const actions = toggle.parentElement;
+    actions.classList.add('model-actions');
+    modelArea.append(viewer, poster, actions);
     poster.addEventListener('pointermove', event => {
       if (event.pointerType === 'touch') return;
       const bounds = poster.getBoundingClientRect();
       poster.style.setProperty('--spot-x', event.clientX - bounds.left + 'px');
       poster.style.setProperty('--spot-y', event.clientY - bounds.top + 'px');
     });
+  }
+
+  for (const card of cards) {
+    card.querySelector('.card-body').append(card.querySelector('.expand-btn'));
   }
 
   const rover = document.getElementById('viewer-rover').closest('.project-card');

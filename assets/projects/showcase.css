@@ -266,3 +266,15 @@ nav .nav-links a, #themeToggle, .hero-actions a, .btn-base,
 #projects :is(.expand-btn,.v-btn):hover, #themeToggle:hover { color: var(--text); text-decoration: underline; text-underline-offset: .35em; }
 #projects .viewer-wrap, #projects .motion-poster { background: transparent; }
 [data-theme="light"] #projects .motion-poster img { filter: brightness(.76) contrast(1.08); }
+
+#projects .model-area { grid-column: 1; min-width: 0; }
+#projects .model-actions { justify-content: center; align-items: center; flex-wrap: wrap; margin: .75rem 0; }
+#projects .model-actions .toggle-3d {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 46px; padding: .65rem 1.15rem; border-radius: 6px;
+  background: var(--scan-red); color: white; font-weight: 600;
+  letter-spacing: .065em; text-decoration: none;
+}
+#projects .model-actions .toggle-3d:hover { background: #a80000; }
+#projects .model-actions .toggle-3d:focus-visible { outline: 2px solid var(--motion-ink); outline-offset: 3px; }
+#projects .card-body .expand-btn { margin: .8rem 0 0; }
