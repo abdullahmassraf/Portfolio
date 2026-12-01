@@ -132,3 +132,18 @@
   select(0);
   animateGalleryClouds(stage, slides);
 })();
+
+const showcaseVideo = document.querySelector('.aether-media video');
+let videoOnscreen = false;
+function syncShowcasePlayback() {
+  if (videoOnscreen && !document.hidden) {
+    showcaseVideo.play().catch(() => { showcaseVideo.controls = true; });
+  } else {
+    showcaseVideo.pause();
+  }
+}
+new IntersectionObserver(([entry]) => {
+  videoOnscreen = entry.isIntersecting;
+  syncShowcasePlayback();
+}).observe(showcaseVideo);
+document.addEventListener('visibilitychange', syncShowcasePlayback);

@@ -1608,7 +1608,7 @@ html[data-tier="low"] .hero-fallback-art{display:block;}
         <div class="card-desc">A web-based design tool for sketching directly in 3D space. Built as a single-file Three.js application with stylus-first input, plane-locked pan and zoom, and a colour picker with eyedropper sampling.</div>
       </div>
       <div class="aether-media">
-        <video controls loop playsinline preload="none" poster="assets/aether/spatial-sketch.jpg" aria-label="A rotating impeller sketch, sculpted vessel, and architectural villa in Aether 3D">
+        <video autoplay muted loop playsinline preload="metadata" poster="assets/aether/spatial-sketch.jpg" aria-label="A rotating impeller sketch, sculpted vessel, and architectural villa in Aether 3D">
           <source src="assets/aether/workspace-loop.mp4" type="video/mp4"/>
         </video>
         <div class="aether-frames" aria-label="Aether 3D workspaces">
@@ -2321,7 +2321,7 @@ function hideLoader(){
 }
 
 // Do not let optional 3D/Spline work block the rest of the site.
-try { initSplineLifecycle(); } catch (e) { console.warn('Spline lifecycle unavailable:', e); }
+
 hideLoader();
 window.addEventListener('load',hideLoader,{once:true});
 setTimeout(hideLoader,1200);

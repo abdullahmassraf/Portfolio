@@ -1,16 +1,10 @@
 async function makeProjectCloud(id) {
-  const { geo, maxDim, solidMat, wireMat } = buildScene(await loadModelBuffer(id));
-  const vertices = geo.attributes.position;
-  const samples = [];
-  const stride = Math.max(1, Math.floor(vertices.count / 81000));
-  for (let i = 0; i < vertices.count; i += stride) {
-    samples.push(vertices.getX(i) / maxDim, vertices.getY(i) / maxDim, vertices.getZ(i) / maxDim);
-  }
-  geo.dispose();
-  solidMat.dispose();
-  wireMat.dispose();
+  // Packed, area-weighted surface samples keep broad CAD faces visible.
+  const response = await fetch('assets/projects/' + id + '.points');
+  if (!response.ok) throw new Error('Missing point cloud: ' + id);
+  const samples = new Int16Array(await response.arrayBuffer());
   const points = new THREE.BufferGeometry();
-  points.setAttribute('position', new THREE.Float32BufferAttribute(samples, 3));
+  points.setAttribute('position', new THREE.Int16BufferAttribute(samples, 3, true));
   const uniforms = { sweep: { value: 0 } };
   const material = new THREE.ShaderMaterial({
     uniforms,
@@ -79,19 +73,15 @@ function animateGalleryClouds(stage, slides) {
     try {
       await ensureThree();
       renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-      renderer.setSize(480, 300);
+      renderer.setSize(480, 300, false);
+      renderer.domElement.setAttribute('aria-hidden', 'true');
       for (const { slide, modelId } of slides) {
         if (!modelId) continue;
         const model = await makeProjectCloud(modelId);
         model.camera.aspect = 480 / 300;
         model.camera.fov = 28;
         model.camera.updateProjectionMatrix();
-        const canvas = document.createElement('canvas');
-        canvas.width = 480;
-        canvas.height = 300;
-        canvas.setAttribute('aria-hidden', 'true');
-        slide.append(canvas);
-        models.set(slide, { ...model, canvas, context: canvas.getContext('2d') });
+        models.set(slide, model);
       }
     } catch (error) {
       failed = true;
@@ -111,15 +101,14 @@ function animateGalleryClouds(stage, slides) {
     if (time - lastRender >= 42) {
       lastRender = time;
       for (const [slide, model] of models) {
-        if (Number(slide.style.getPropertyValue('--distance')) > 1) {
+        if (slide.getAttribute('aria-current') !== 'true') {
           slide.classList.remove('is-rotating');
           continue;
         }
         model.cloud.rotation.y = time * .00029;
         model.uniforms.sweep.value = Math.sin(time / 1020) * .48;
         renderer.render(model.scene, model.camera);
-        model.context.clearRect(0, 0, model.canvas.width, model.canvas.height);
-        model.context.drawImage(renderer.domElement, 0, 0);
+        if (renderer.domElement.parentNode !== slide) slide.append(renderer.domElement);
         slide.classList.add('is-rotating');
       }
     }
