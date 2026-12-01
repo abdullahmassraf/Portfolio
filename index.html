@@ -1138,6 +1138,7 @@ html[data-tier="low"] .hero-fallback-art{display:block;}
   text-transform:uppercase;color:var(--accent);margin:3rem 0 1.4rem;
 }
 </style>
+<link rel="stylesheet" href="assets/projects/showcase.css"/>
 </head>
 <body>
 
@@ -1606,6 +1607,17 @@ html[data-tier="low"] .hero-fallback-art{display:block;}
         <div class="card-title">Aether 3D — Stylus-First Spatial Sketching</div>
         <div class="card-desc">A web-based design tool for sketching directly in 3D space. Built as a single-file Three.js application with stylus-first input, plane-locked pan and zoom, and a colour picker with eyedropper sampling.</div>
       </div>
+      <div class="aether-media">
+        <video controls loop playsinline preload="none" poster="assets/aether/spatial-sketch.jpg" aria-label="A rotating impeller sketch, sculpted vessel, and architectural villa in Aether 3D">
+          <source src="assets/aether/workspace-loop.mp4" type="video/mp4"/>
+        </video>
+        <div class="aether-frames" aria-label="Aether 3D workspaces">
+          <a href="assets/aether/spatial-sketch.jpg"><img src="assets/aether/spatial-sketch.jpg" width="1366" height="850" loading="lazy" alt="Three-dimensional impeller sketch with swept blades and a central hub"/><span>Spatial sketching</span></a>
+          <a href="assets/aether/cad.jpg"><img src="assets/aether/cad.jpg" width="1366" height="850" loading="lazy" alt="Geometric profiles in the CAD workspace"/><span>CAD</span></a>
+          <a href="assets/aether/sculpt.jpg"><img src="assets/aether/sculpt.jpg" width="1366" height="850" loading="lazy" alt="A 3D vessel in the sculpting workspace"/><span>Sculpt</span></a>
+          <a href="assets/aether/architecture.jpg"><img src="assets/aether/architecture.jpg" width="1366" height="850" loading="lazy" alt="Villa floor plan beside its 3D reconstruction"/><span>Architecture</span></a>
+        </div>
+      </div>
       <button class="expand-btn" id="expand-aether" aria-expanded="false">
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
         Overview &amp; Build Details
@@ -1659,7 +1671,7 @@ html[data-tier="low"] .hero-fallback-art{display:block;}
 <!-- SKILLS -->
 <section class="section" id="skills">
   <div class="hud-label">005 / System-Resources</div>
-  <h2 class="section-title fade-up">Technical Skill Matrix</h2>
+  <h2 class="section-title fade-up">Technical Skills</h2>
   <p class="section-sub fade-up">Proficiency across design and manufacturing disciplines.</p>
 
   <div class="skills-wrap">
@@ -2052,7 +2064,7 @@ function ensureThree(){
   if(window.THREE) return Promise.resolve(window.THREE);
   if(threePromise) return threePromise;
   threePromise=new Promise((resolve,reject)=>{
-    const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';s.async=true;
+    const s=document.createElement('script');s.src='assets/vendor/three.min.js';s.async=true;
     s.onload=()=>resolve(window.THREE);s.onerror=()=>{threePromise=null;reject(new Error('Three.js failed to load'));};document.head.appendChild(s);
   });
   return threePromise;
@@ -2316,5 +2328,7 @@ setTimeout(hideLoader,1200);
 
 </script>
 
+<script src="assets/projects/point-cloud.js"></script>
+<script src="assets/projects/gallery.js"></script>
 </body>
 </html>
