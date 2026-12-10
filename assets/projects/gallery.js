@@ -116,8 +116,10 @@
   const title = document.createElement('a');
   title.className = 'orbit-title';
 
-  const slides = cards.map((card, index) => {
-    card.id = 'project-' + card.querySelector('.expand-btn').id.replace('expand-', '');
+  const xAxisCard = digital.querySelector('#project-x-axis');
+  const slides = [...cards, xAxisCard].map((card, index) => {
+    const isXAxis = card === xAxisCard;
+    if (!isXAxis) card.id = 'project-' + card.querySelector('.expand-btn').id.replace('expand-', '');
     const label = card.querySelector('.card-title').textContent.trim();
     const slide = document.createElement('a');
     slide.href = '#' + card.id;
@@ -131,6 +133,11 @@
     });
     slide.className = 'orbit-slide';
     slide.setAttribute('aria-label', label);
+    if (isXAxis) {
+      slide.classList.add('orbit-x-axis');
+      stage.append(slide);
+      return { slide, label, id: card.id, xAxis: true };
+    }
     const modelId = card.querySelector('.toggle-3d')?.id.replace('toggle-', '');
     const artwork = card.querySelector('.motion-poster img, .aether-media img').cloneNode(true);
     if (modelId) artwork.src = 'assets/projects/' + modelId + '.webp';
@@ -145,7 +152,8 @@
   function select(index) {
     active = (index + slides.length) % slides.length;
     slides.forEach(({ slide }, position) => {
-      const offset = (position - active + slides.length + 2) % slides.length - 2;
+      const half = Math.floor((slides.length - 1) / 2);
+      const offset = (position - active + slides.length + half) % slides.length - half;
       slide.style.setProperty('--offset', offset);
       slide.style.setProperty('--distance', Math.abs(offset));
       slide.style.zIndex = String(5 - Math.abs(offset));
@@ -189,6 +197,7 @@
   });
   select(0);
   animateGalleryClouds(stage, slides);
+  mountXAxisGalleryModel(stage, slides.find(item => item.xAxis).slide);
 })();
 
 const showcaseVideo = document.querySelector('.aether-media video');
@@ -205,3 +214,125 @@ new IntersectionObserver(([entry]) => {
   syncShowcasePlayback();
 }).observe(showcaseVideo);
 document.addEventListener('visibilitychange', syncShowcasePlayback);
+
+
+/* The supplied X_Axis_Assembly GLB matches the controller's parametric
+ * geometry. Reconstitute its 35 mesh definitions and repeated instances
+ * with the same dimensions, transforms, and PBR colors, without loading
+ * controller code or accessing any hardware. */
+function mountXAxisGalleryModel(stage, slide) {
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let renderer, scene, camera, pivot, frame, visible = false, loading = false, failed = false;
+  let last = -Infinity;
+  const fallback = document.createElement('span');
+  fallback.className = 'orbit-x-axis-status';
+  fallback.textContent = 'Loading 3D model…';
+  slide.append(fallback);
+
+  async function initialize() {
+    loading = true;
+    try {
+      const T = await ensureThree();
+      renderer = new T.WebGLRenderer({alpha:true, antialias:true, powerPreference:'low-power'});
+      renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+      renderer.setSize(480,300,false);
+      renderer.outputEncoding = T.sRGBEncoding;
+      renderer.toneMapping = T.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.05;
+      renderer.domElement.setAttribute('aria-hidden','true');
+      scene = new T.Scene();
+      // Neutral studio reflections make metallic surfaces visible in both themes.
+      const studio = new T.Scene();
+      studio.background = new T.Color(0x777777);
+      for (const [x,y,z,w,h,intensity] of [[0,4,0,7,7,3],[4,1,2,4,5,2],[-4,2,-1,5,6,2],[0,1,5,6,5,2],[0,-4,0,7,7,.8]]) {
+        const panel = new T.Mesh(new T.PlaneGeometry(w,h), new T.MeshBasicMaterial({color:new T.Color(intensity,intensity,intensity),side:T.DoubleSide,toneMapped:false}));
+        panel.position.set(x,y,z); panel.lookAt(0,0,0); studio.add(panel);
+      }
+      const pmrem = new T.PMREMGenerator(renderer);
+      scene.environment = pmrem.fromScene(studio,.04).texture;
+      pmrem.dispose();
+      studio.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});
+      const key = new T.DirectionalLight(0xffffff,1.6);key.position.set(2,4,3);scene.add(key);
+      const rim = new T.DirectionalLight(0xff3040,.5);rim.position.set(-2,1,-2);scene.add(rim);
+      const ambient = new T.HemisphereLight(0xffffff,0x777777,.5);scene.add(ambient);
+      const mat = (r,g,b,metalness,roughness,envMapIntensity=1) => new T.MeshStandardMaterial({color:new T.Color(r,g,b),metalness,roughness,envMapIntensity});
+      const black=mat(.011612245,.012286488,.015208514,.6,.45,1.6);
+      const steel=mat(.672443157,.686685312,.723055129,1,.28,2.2);
+      const steel2=mat(.456411023,.473531496,.508881321,1,.34,2);
+      const hole=mat(.001214108,.001214108,.001214108,0,.95);
+      // Recreate the brushed-metal finish without an external image dependency.
+      const brush=document.createElement('canvas');brush.width=512;brush.height=64;
+      const ctx=brush.getContext('2d');ctx.fillStyle='#808080';ctx.fillRect(0,0,512,64);
+      let seed=723;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+      for(let i=0;i<1100;i++){const v=rnd()>.5?255:0;ctx.fillStyle='rgba('+v+','+v+','+v+','+(rnd()*.09)+')';ctx.fillRect(rnd()*512,rnd()*64,20+rnd()*140,1);}
+      const bump=new T.CanvasTexture(brush);bump.wrapS=bump.wrapT=T.RepeatWrapping;steel.bumpMap=bump;steel.bumpScale=.5;
+      // Same seven-segment rounded box topology as the supplied assembly.
+      // RoundedBoxGeometry algorithm: the central flat faces retain their
+      // full dimensions while the corner grid maps to a spherical radius.
+      function rb(w,h,d,r,m) {
+        const g=new T.BoxGeometry(1,1,1,7,7,7).toNonIndexed(),p=g.attributes.position,n=g.attributes.normal,v=new T.Vector3();
+        const half=new T.Vector3(w/2-r,h/2-r,d/2-r);
+        for(let i=0;i<p.count;i++){
+          v.fromBufferAttribute(p,i);
+          v.x-=Math.sign(v.x)/14;v.y-=Math.sign(v.y)/14;v.z-=Math.sign(v.z)/14;v.normalize();
+          n.setXYZ(i,v.x,v.y,v.z);
+          p.setXYZ(i,Math.sign(v.x)*half.x+v.x*r,Math.sign(v.y)*half.y+v.y*r,Math.sign(v.z)*half.z+v.z*r);
+        }
+        return new T.Mesh(g,m);
+      }
+      const cyl=(r,l,m,seg=40)=>{const g=new T.CylinderGeometry(r,r,l,seg);g.rotateZ(Math.PI/2);return new T.Mesh(g,m);};
+      const assembly=new T.Group();pivot=new T.Group();pivot.add(assembly);scene.add(pivot);
+      const put=(m,x,y,z,g=assembly)=>{m.position.set(x,y,z);g.add(m);return m;};
+      put(rb(376,4,54,1,black),130,-2,0);put(rb(360,6,44,1.5,steel),130,3,0);
+      const mx=new T.Matrix4();
+      const holes=new T.InstancedMesh(new T.CylinderGeometry(2.3,2.3,.4,16),hole,26);let k=0;
+      for(let i=0;i<13;i++)for(const z of[-17,17]){mx.makeTranslation(-30+i*27,6.1,z);holes.setMatrixAt(k++,mx);}assembly.add(holes);
+      for(const x of[-10,295]){
+        put(rb(22,34,34,2,black),x,23,0);put(cyl(7,23,steel),x,27,0);
+        for(const z of[-12,12])put(cyl(2,.8,steel2,12),x,40.2,z);
+      }
+      put(rb(40,42,42,3,black),-80,27,0);put(rb(6,42,42,2,steel),-57,27,0);
+      put(cyl(11,2,steel2),-53,27,0);put(cyl(2.5,26,steel2,24),-42,27,0);
+      for(const y of[11.5,42.5])for(const z of[-15.5,15.5])put(cyl(1.4,1,hole,12),-53.6,y,z);
+      put(cyl(9,26,steel),-40,27,0);for(const x of[-50,-44,-36,-30])put(cyl(9.25,1.2,black),x,27,0);
+      put(cyl(4,332,steel2,24),135,27,0);
+      const tg=new T.TorusGeometry(4.3,.9,6,18);tg.rotateY(Math.PI/2);
+      const rings=new T.InstancedMesh(tg,steel2,150);
+      for(let i=0;i<150;i++){mx.makeTranslation(-28+i*2.2,27,0);rings.setMatrixAt(i,mx);}assembly.add(rings);
+      // Carriage position is 140 in the uploaded GLB, not the app's startup position.
+      const carriage=new T.Group();carriage.position.x=140;assembly.add(carriage);
+      put(rb(52,38,38,2,steel),0,27,0,carriage);put(rb(52,4,38,1,black),0,10,0,carriage);put(rb(52,3,38,1,steel2),0,45,0,carriage);
+      for(const x of[-17,17])for(const z of[-11,11])put(new T.Mesh(new T.CylinderGeometry(2.4,2.4,.5,16),hole),x,46.7,z,carriage);
+      for(const z of[-10,10])put(cyl(2.2,.6,hole,16),26.2,33,z,carriage);
+      // Uploaded model spans x=-100 to 318; center and scale for the orbit stage.
+      assembly.scale.setScalar(1/418);assembly.position.set(-109/418,-22/418,0);
+      camera=new T.PerspectiveCamera(28,480/300,.01,20);camera.position.set(.05,.55,1.65);camera.lookAt(0,0,0);
+      pivot.rotation.y=-.3;
+      renderer.render(scene,camera);
+      slide.append(renderer.domElement);fallback.remove();
+    } catch(error) {
+      failed=true;fallback.textContent='3D preview unavailable';console.warn('X-axis gallery model unavailable:',error);
+      if(renderer){renderer.dispose();renderer=null;}
+    } finally {loading=false;sync();}
+  }
+  function draw(time) {
+    frame=undefined;
+    if(!visible||document.hidden||reduced.matches||slide.getAttribute('aria-current')!=='true')return;
+    if(time-last>=42){last=time;pivot.rotation.y=time*.00029;pivot.position.y=Math.sin(time/1700)*.018;renderer.render(scene,camera);}
+    frame=requestAnimationFrame(draw);
+  }
+  function sync(){
+    if(!visible||document.hidden){if(frame!==undefined)cancelAnimationFrame(frame);frame=undefined;return;}
+    if(!renderer&&!loading&&!failed){void initialize();return;}
+    if(!renderer||loading||failed)return;
+    const active=slide.getAttribute('aria-current')==='true';
+    if(reduced.matches||!active){
+      if(frame!==undefined)cancelAnimationFrame(frame);frame=undefined;
+      pivot.rotation.y=-.3;pivot.position.y=0;renderer.render(scene,camera);
+    }else if(frame===undefined){frame=requestAnimationFrame(draw);}
+  }
+  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync();}).observe(stage);
+  new MutationObserver(sync).observe(slide,{attributes:true,attributeFilter:['aria-current']});
+  reduced.addEventListener('change',sync);
+  document.addEventListener('visibilitychange',sync);
+}
