@@ -291,3 +291,9 @@ html[data-theme="light"] #digital-projects .x-axis-preview .x-axis-preview-light
 #digital-projects .x-axis-launch { display: inline-flex; align-items: center; margin-top: .8rem; }
 #digital-projects .x-axis-note { font-size: .8rem; color: var(--motion-muted); margin-top: .7rem; max-width: 48ch; }
 #digital-projects a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* Solid X-axis assembly only: no color inversion or image/card chrome. */
+#projects .orbit-slide.orbit-x-axis { background: transparent; }
+#projects .orbit-slide.orbit-x-axis canvas { inset: 0; width:100%; height:100%; opacity:1; pointer-events:none; }
+html[data-theme="light"] #projects .orbit-slide.orbit-x-axis canvas { filter:none; }
+#projects .orbit-x-axis-status { display:grid; place-items:center; height:100%; color:var(--motion-muted); font-size:.75rem; }
