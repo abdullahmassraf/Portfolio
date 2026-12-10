@@ -4,6 +4,51 @@
   const hero = document.querySelector('#hero');
   hero.after(collection.closest('#projects'));
   collection.closest('#projects').after(document.querySelector('#about'));
+
+  // Keep the original engineering gallery and Aether media/markup. Move only its card.
+  const aetherCard = document.getElementById('expand-aether').closest('.project-card');
+  const digital = document.createElement('section');
+  digital.className = 'section';
+  digital.id = 'digital-projects';
+  digital.innerHTML = `
+    <div class="hud-label">004.1 / Portfolio</div>
+    <h2 class="section-title fade-up">Digital Projects</h2>
+    <p class="section-sub fade-up">Interactive engineering software and design tools.</p>
+    <div class="projects-grid">
+      <div id="project-x-axis" class="project-card project-card--wide fade-up corner-decor">
+        <div class="viewer-header">
+          <span class="viewer-label">006 / X-Axis Control</span>
+          <span class="viewer-label">Web Application</span>
+        </div>
+        <a class="x-axis-preview" href="apps/x-axis/" aria-label="Open X-Axis Control application">
+          <img class="x-axis-preview-dark" src="assets/projects/x-axis/preview-dark.webp" width="1672" height="941" loading="lazy" alt="X-Axis Control dark-mode project concept"/>
+          <img class="x-axis-preview-light" src="assets/projects/x-axis/preview-light.webp" width="1672" height="941" loading="lazy" alt="X-Axis Control light-mode presentation preview"/>
+        </a>
+        <div class="card-body">
+          <div class="card-tags">
+            <span class="tag highlight">Software</span><span class="tag">Three.js</span><span class="tag">JavaScript</span><span class="tag">Arduino</span><span class="tag">Web Serial / WebUSB</span><span class="tag">Motion Control</span>
+          </div>
+          <div class="card-title"><a href="apps/x-axis/">X-Axis Control — Interactive Motion Controller</a></div>
+          <div class="card-desc">A browser-based engineering application developed for Arduino-controlled linear motion. The interface combines interactive 3D mechanical visualization with jogging, joystick and distance-based movement, motor calibration, diagnostics and controller communication. Hardware firmware currently supports the X-axis only.</div>
+          <a class="btn-base v-btn x-axis-launch" href="apps/x-axis/">Launch application ↗</a>
+          <p class="x-axis-note">Explore the interface without hardware. Physical motion requires a supported Arduino controller and explicit browser permission. Project imagery includes presentation previews.</p>
+        </div>
+      </div>
+    </div>`;
+  digital.querySelector('.projects-grid').prepend(aetherCard);
+  const digitalDivider = document.createElement('div');
+  digitalDivider.className = 'divider';
+  collection.closest('#projects').after(digitalDivider, digital);
+
+  // Correct the rendered contact link without rewriting the 10 MB embedded-model HTML.
+  for (const link of document.querySelectorAll('a[href="https://linkedin.com/in/abdullahmassraf"]')) {
+    link.href = 'https://ca.linkedin.com/in/abdullah-massraf-a45a14289';
+    for (const node of link.childNodes) {
+      if (node.nodeType === Node.TEXT_NODE) {
+        node.textContent = node.textContent.replace('linkedin.com/in/abdullahmassraf', 'linkedin.com/in/abdullah-massraf-a45a14289');
+      }
+    }
+  }
   mountProjectHero(hero).catch(error => console.warn('Project scan unavailable:', error));
 
   for (const id of ['rover', 'cnc', 'cnc2', 'actuator']) {

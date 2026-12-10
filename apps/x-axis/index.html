@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>X-Axis Control — Massraf</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<style>
+:root{--bg:#050505;--s2:#101010;--s3:#151515;--line:#262626;--tx:#f2f2f2;--tx2:#999;--tx3:#666;--red:#e32636;--redd:#7d141d;--ok:#45b88a;
+--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+[hidden]{display:none!important}*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--tx)}
+body{font:15px/1.45 var(--serif);min-height:100vh;overflow-x:hidden}
+#bg{position:fixed;inset:0;z-index:0;pointer-events:none}
+.app{position:relative;z-index:1;max-width:1500px;margin:0 auto;padding:0 28px 40px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:1px solid var(--line);border-radius:2px;padding:10px 16px;transition:border-color .15s,background .15s,color .15s}
+button:hover:not(:disabled){border-color:var(--red)}button:focus-visible,input:focus-visible{outline:1px solid var(--red);outline-offset:3px}
+button:disabled{opacity:.35;cursor:not-allowed}
+header{position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg) 80%,transparent);padding-top:18px}
+.top{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;padding-right:20px;border-right:1px solid var(--red)}
+.mark{width:42px;height:34px}
+.brand b{display:block;font-size:15px;letter-spacing:.12em;font-weight:600}.brand small{color:var(--tx2);font-size:13px}
+.title{font-size:26px;line-height:1.1}.title small{display:block;color:var(--tx2);font-size:13px;margin-top:2px}
+.grow{flex:1}
+.conn{display:flex;align-items:center;gap:10px;color:var(--tx)}#dot{width:11px;height:11px;border-radius:50%;background:#444}#dot.on{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.nav{display:flex;align-items:flex-end;gap:6px;border-bottom:1px solid var(--redd);margin-top:14px;flex-wrap:wrap}
+.nav button{border:0;border-bottom:2px solid transparent;border-radius:0;padding:12px 26px;font-size:19px;color:var(--tx2);margin-bottom:-1px}
+.nav button.act{color:var(--tx);border-bottom-color:var(--red);font-weight:600}
+.nav .grow{flex:1}
+#estop{background:var(--red);border-color:var(--red);color:#fff;font-weight:700;font-size:18px;letter-spacing:.04em;padding:12px 26px;margin:0 0 6px;display:flex;align-items:center;gap:12px}
+#estop:hover{background:#ff3345}#estop i{width:16px;height:16px;background:#fff;display:inline-block}
+#axtoggle{font:12px var(--mono);letter-spacing:.14em;color:var(--tx2);padding:8px 12px}#axtoggle.act{color:var(--red);border-color:var(--red)}
+#axrow{display:flex;gap:8px;align-items:center;margin-top:12px;font:12px var(--mono);letter-spacing:.14em;color:var(--tx2)}
+.chip{font:13px var(--mono);padding:6px 14px;letter-spacing:.1em}.chip.act{border-color:var(--red);color:var(--red)}.chip.add{color:var(--tx3);border-style:dashed}
+.lab{font:12px var(--mono);letter-spacing:.3em;color:var(--tx2);text-transform:uppercase;display:flex;align-items:center;gap:12px;margin:0 0 14px}
+.lab:before{content:"";width:3px;height:14px;background:var(--red)}
+.split{display:grid;grid-template-columns:minmax(340px,5fr) 6fr;gap:0;margin-top:26px}
+.left{padding-right:36px;border-right:1px solid var(--redd)}.right{padding-left:20px;position:relative;min-height:520px}
+.posrow{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:34px}
+#pos{font:600 clamp(64px,8vw,112px)/.95 var(--serif);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.unit{font-size:28px;color:var(--tx2);margin-left:8px}
+#zero{font-size:15px;display:flex;gap:8px;align-items:center}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);margin-bottom:22px}
+.seg button{border:0;border-radius:0;font-size:17px;padding:14px 6px}.seg button+button{border-left:1px solid var(--line)}
+.seg button.act{background:linear-gradient(var(--red),#b01d2b);color:#fff}
+.readout{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);background:var(--s2);margin-bottom:16px}
+.readout>div{padding:14px 18px}.readout>div+div{border-left:1px solid var(--redd)}
+.readout small{display:block;color:var(--tx2);font-size:14px}.readout b{font:600 30px var(--serif)}.readout b span{font-size:19px;font-weight:400;color:var(--tx2)}
+.readout input{width:90px;background:none;border:0;border-bottom:1px solid var(--line);font:600 30px var(--serif);color:var(--tx);padding:0 0 2px;border-radius:0}
+.readout input:focus{border-bottom-color:var(--red);outline:none}
+.note{color:var(--tx2);font-size:14px;margin:6px 0 14px;display:flex;gap:8px}
+.big{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.jog{min-height:104px;font-size:30px;letter-spacing:.04em;border:1px solid var(--red);background:linear-gradient(#2a0a0e,#190508);display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none}
+.jog small{font-size:17px;color:var(--tx2)}.jog.on,.jog:hover:not(:disabled){background:linear-gradient(#5a121b,#38090f)}
+#joy{width:100%;accent-color:var(--red);height:44px;touch-action:none}
+.scale{display:flex;justify-content:space-between;font:12px var(--mono);letter-spacing:.2em;color:var(--tx3)}
+.go{width:100%;background:var(--red);border-color:var(--red);color:#fff;font-size:19px;padding:16px;margin-top:6px}
+.go:hover:not(:disabled){background:#ff3345}.dirs{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);margin-bottom:14px}
+.dirs button{border:0;border-radius:0;font-size:17px}.dirs button+button{border-left:1px solid var(--line)}.dirs button.act{background:#2a0a0e;color:var(--red);box-shadow:inset 0 -2px var(--red)}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:14px}
+.fields label,.cal label{display:grid;gap:4px;color:var(--tx2);font-size:14px}
+.fields input,.cal input{background:var(--s2);border:1px solid var(--line);padding:10px 12px;width:100%;font:600 22px var(--serif);color:var(--tx);border-radius:2px}
+.fields input:focus,.cal input:focus{border-color:var(--red);outline:none}
+#hint{min-height:20px;color:var(--red);font:13px var(--mono);margin-top:12px}
+.viz{position:relative;height:100%;min-height:520px}
+#mech{width:100%;height:520px;display:block}
+.tools{position:absolute;right:0;top:0;display:grid;gap:8px}.tools button{width:44px;height:44px;padding:0;font-size:20px;background:#0b0b0b}
+.part{cursor:default}.part:hover [stroke="#888"],.part:hover [stroke="#777"],.part:hover [stroke="#aaa"]{stroke:var(--red)}
+#hov{position:absolute;left:20px;top:8px;font:12px var(--mono);letter-spacing:.2em;color:var(--red);text-transform:uppercase}
+#relnote{position:absolute;left:20px;bottom:6px;font:11px var(--mono);letter-spacing:.2em;color:var(--tx3);text-transform:uppercase}
+#carriage{transition:transform .12s linear}
+.cal{max-width:860px;margin-top:30px}.cal section{border-top:1px solid var(--line);padding:26px 0}
+.cal h3{font-weight:400;font-size:26px;margin:0 0 6px}.cal p{color:var(--tx2);margin:0 0 16px}
+.cal .row{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;align-items:end;margin-bottom:14px}
+.out{font:600 22px var(--mono);color:var(--tx)}.out b{color:var(--red)}
+.warn{border-left:3px solid var(--red);background:var(--s2);padding:10px 14px;margin:0 0 16px;color:var(--tx)}
+.steps{counter-reset:s;display:grid;gap:18px}.steps>div:before{counter-increment:s;content:"0" counter(s);font:12px var(--mono);letter-spacing:.2em;color:var(--red);display:block;margin-bottom:6px}
+#log{height:380px;overflow:auto;background:#080808;border:1px solid var(--line);padding:12px 14px;font:13px/1.6 var(--mono);color:var(--tx2);white-space:pre-wrap}
+.diag{max-width:900px;margin-top:30px;display:grid;gap:20px}.kv{display:grid;grid-template-columns:200px 1fr;gap:6px 16px;font:13px var(--mono);color:var(--tx2)}.kv b{color:var(--tx);font-weight:400}
+body.off .jog,body.off #joy{opacity:.45}
+
+#gl{position:absolute;inset:0;z-index:1}#gl canvas{width:100%;height:100%;display:block;touch-action:none}
+#lbl{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;font-family:var(--serif)}
+.tools,#hov{z-index:3}
+.dragbar{position:absolute;left:20px;bottom:0;z-index:3;display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;font:11px var(--mono);letter-spacing:.14em;color:var(--tx3);text-transform:uppercase}
+.dragbar label{display:grid;gap:2px}.dragbar input{width:72px;background:#0b0b0b;border:1px solid var(--line);color:var(--tx);padding:5px 7px;font:13px var(--mono);border-radius:2px}
+.dragbar .chip{padding:8px 12px}#relnote{position:static;padding-bottom:6px}
+@media(max-width:900px){.app{padding:0 16px 40px}.split{grid-template-columns:1fr}.left{border-right:0;padding-right:0}.right{padding-left:0;min-height:300px;margin-top:20px}#mech{height:300px}.viz{min-height:300px}.brand{border-right:0}.title{font-size:20px}.nav button{padding:10px 14px;font-size:16px}#estop{width:100%;justify-content:center;order:5;margin-bottom:0}.nav{gap:2px}.cal .row{grid-template-columns:1fr}.kv{grid-template-columns:1fr}#pos{font-size:72px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<div class="app">
+<header>
+ <div class="top">
+  <div class="brand"><svg class="mark" viewBox="0 0 360 159" aria-hidden="true"><path fill="currentColor" d="M0 159 120 0 184 0 67 159Z M237 85 275 29 360 159 284 159Z"/><path fill="#e32636" d="M102 159 200 26 265 26 169 159Z"/></svg><div><b>ABDULLAH MASSRAF</b></div></div>
+  <div class="title">X-Axis Control<small>Arduino Linear Axis Controller</small></div>
+  <div class="grow"></div>
+  <div class="conn"><span id="dot"></span><span id="status">Not connected</span></div>
+  <button id="connect">Connect Arduino</button>
+  <button id="axtoggle" title="Show or hide the axis selector">AXES</button>
+ </div>
+ <div id="axrow" hidden><span>AXIS</span><span id="axchips" style="display:flex;gap:8px;flex-wrap:wrap"></span></div>
+ <nav class="nav"><button data-page="motion" class="act">Motion</button><button data-page="cal">Calibration</button><button data-page="diag">Diagnostics</button><span class="grow"></span>
+  <button id="estop" aria-label="Stop motion"><i></i>STOP MOTION</button></nav>
+</header>
+
+<main>
+<div class="page" id="pg-motion">
+ <div class="split">
+  <div class="left">
+   <div class="lab" id="axlabel">X-AXIS POSITION</div>
+   <div class="posrow"><div><span id="pos">0.000</span><span class="unit">mm</span></div><button id="zero" data-move>◎ Set zero</button></div>
+   <div class="lab">MOVEMENT CONTROL · <span id="axname">X</span></div>
+   <div class="seg"><button data-mode="jog" class="act">↔ Jog</button><button data-mode="joy">Joystick</button><button data-mode="dist">Distance</button></div>
+
+   <div class="mp" id="p-jog">
+    <div class="readout"><div><small>Jog speed (mm/s)</small><input id="jogSpd" type="number" value="2" min="0.1" step="0.1"></div><div><small>Motor speed</small><b id="jogRpm">—</b></div></div>
+    <div class="note">ⓘ Hold to move. Release to stop.</div>
+    <div class="big"><button class="jog" id="jccw" data-move>← CCW<small>(−X)</small></button><button class="jog" id="jcw" data-move>CW →<small>(+X)</small></button></div>
+   </div>
+
+   <div class="mp" id="p-joy" hidden>
+    <div class="readout"><div><small>Max speed (mm/s)</small><input id="maxSpd" type="number" value="5" min="0.1" step="0.5"></div><div><small>Commanded</small><b id="joyRead">0.0 mm/s</b></div></div>
+    <input id="joy" type="range" min="-100" max="100" value="0" step="1" data-move>
+    <div class="scale"><span>◀ CCW</span><span>NEUTRAL</span><span>CW ▶</span></div>
+    <div class="note" style="margin-top:12px">ⓘ Drag to move. Release and it returns to zero.</div>
+   </div>
+
+   <div class="mp" id="p-dist" hidden>
+    <div class="fields"><label>Relative distance (mm)<input id="dist" type="number" value="25" min="0" step="0.1"></label><label>Movement speed (mm/s)<input id="mvSpd" type="number" value="2" min="0.1" step="0.1"></label></div>
+    <div class="dirs"><button data-dir="-1">◀ CCW (−X)</button><button data-dir="1" class="act">CW (+X) ▶</button></div>
+    <div class="note" id="mvRpm"></div>
+    <button class="go" id="mvgo" data-move>Execute movement</button>
+   </div>
+   <div id="hint"></div>
+  </div>
+  <div class="right"><div class="viz">
+   <div id="hov"></div>
+   
+<svg id="mech" viewBox="5 12 350 170" role="img" aria-label="Representative X-axis mechanism (relative view)">
+<defs><linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b5b5b5"/><stop offset=".48" stop-color="#4a4a4a"/><stop offset="1" stop-color="#171717"/></linearGradient>
+<linearGradient id="blk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3a3a"/><stop offset="1" stop-color="#0b0b0b"/></linearGradient>
+<pattern id="fg" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#1d1d1d" stroke-width=".5"/></pattern>
+<pattern id="thr" width="4" height="8" patternUnits="userSpaceOnUse" patternTransform="skewX(-20)"><rect width="2.2" height="8" fill="#9a9a9a"/><rect x="2.2" width="1.8" height="8" fill="#2c2c2c"/></pattern></defs>
+<path d="M0 124H360V210H0Z" fill="url(#fg)" opacity=".6"/>
+<g transform="translate(14 5) skewY(-8)">
+ <g class="part" data-n="Linear guide rails"><path d="M28 135H305L332 150H55Z" fill="#232323" stroke="#646464"/><path d="M55 150H332V159H55Z" fill="#121212" stroke="#555"/><path d="M28 135L55 150V159L28 144Z" fill="#2c2c2c" stroke="#555"/>
+ <rect x="76" y="105" width="225" height="7" rx="3.5" fill="url(#metal)" stroke="#777"/><rect x="76" y="130" width="225" height="7" rx="3.5" fill="url(#metal)" stroke="#777"/></g>
+ <g class="part" data-n="Leadscrew"><rect x="76" y="115" width="225" height="8" fill="url(#thr)" stroke="#555" stroke-width=".5"/></g>
+ <g class="part" data-n="Coupling"><rect x="66" y="113" width="14" height="12" rx="2" fill="url(#metal)" stroke="#aaa"/></g>
+ <g class="part" data-n="Stepper motor"><path d="M20 87H65L79 98H34Z" fill="#555" stroke="#888"/><path d="M34 98H79V137H34Z" fill="url(#blk)" stroke="#888"/><path d="M20 87L34 98V137L20 126Z" fill="#222" stroke="#777"/><circle cx="40" cy="104" r="2" fill="#bbb"/><circle cx="72" cy="131" r="2" fill="#bbb"/></g>
+ <g class="part" data-n="End support"><rect x="297" y="96" width="10" height="47" fill="url(#metal)" stroke="#777"/></g>
+ <g id="carriage"><g class="part" data-n="Carriage (relative position)"><path d="M100 91H146L164 105H118Z" fill="#9a9a9a" stroke="#aaa"/><path d="M118 105H164V140H118Z" fill="url(#metal)" stroke="#aaa"/><path d="M100 91L118 105V140L100 126Z" fill="#414141" stroke="#888"/><circle cx="125" cy="111" r="2.8" fill="#171717" stroke="#aaa"/><circle cx="125" cy="133" r="2.8" fill="#171717" stroke="#aaa"/><circle cx="157" cy="111" r="2.8" fill="#171717" stroke="#aaa"/><circle cx="157" cy="133" r="2.8" fill="#171717" stroke="#aaa"/></g></g>
+ <path d="M60 170H300M300 170l-7-4M300 170l-7 4" stroke="#e32636" stroke-width="1.5" fill="none"/><text x="304" y="173" fill="#e32636" font-size="10">+X (CW)</text><text x="28" y="173" fill="#e32636" font-size="10">−X</text>
+</g>
+<path d="M48 79V42H100" fill="none" stroke="#777" stroke-dasharray="3 3"/><text x="103" y="45" fill="#aaa" font-size="9">STEPPER MOTOR</text>
+<path d="M170 100V60H215" fill="none" stroke="#777" stroke-dasharray="3 3"/><text x="218" y="63" fill="#aaa" font-size="9">LEADSCREW</text>
+<path d="M240 78V26H272" fill="none" stroke="#e32636" stroke-dasharray="3 3"/><text x="275" y="29" fill="#e32636" font-size="9">CARRIAGE</text>
+</svg>
+   <div class="tools"><button id="zin" title="Zoom in">+</button><button id="zout" title="Zoom out">−</button><button id="zrst" title="Reset view">⟲</button></div>
+   <div id="gl" hidden></div><svg id="lbl" aria-hidden="true"></svg>
+   <div class="dragbar"><button id="armBtn" class="chip" title="When ON, dragging the carriage in the 3D view moves the real motor">DRAG TO MOVE: OFF</button><label>MIN mm<input id="wmin" type="number" value="0"></label><label>MAX mm<input id="wmax" type="number" value="100"></label><span id="relnote">model window 0 – 100 mm</span></div>
+  </div></div>
+ </div>
+</div>
+
+<div class="page cal" id="pg-cal" hidden>
+ <section><div class="lab">01 / Motor configuration</div><h3>What does one motor revolution move?</h3><p>Leadscrew: travel per rev = lead. Belt: pulley teeth × belt pitch (e.g. 20T × 2 mm = 40).</p>
+  <div class="row"><label>Microstep (DIP switches)<input id="micro" type="number" value="16" min="1" step="1"></label><label>Travel per motor rev (mm)<input id="lead" type="number" value="8" min="0.001" step="0.1"></label><button id="applyLead">Apply configuration</button></div>
+  <div class="out">→ <b id="leadOut">—</b> &nbsp;·&nbsp; current <b id="spmRead"></b> steps/mm &nbsp;·&nbsp; <span id="stepsRevRead"></span> steps/rev</div></section>
+ <section><div class="lab">02 / Measured-distance calibration</div>
+  <div class="warn">⚠ Running the test physically moves the machine. Clear the carriage path first.</div>
+  <div class="steps">
+   <div><p>Enter the number of test steps and run the test.</p><div class="row"><label>Test steps<input id="testSteps" type="number" value="3200" step="100"></label><button id="runTest" data-move>Run test</button></div></div>
+   <div><p>Measure the actual travel and enter it.</p><div class="row"><label>Measured distance (mm)<input id="measured" type="number" step="0.01"></label></div></div>
+   <div><p>Review and apply: steps ÷ measured distance.</p><div class="row"><div class="out"><b id="calcOut">—</b></div><button id="applyMeas">Apply calibration</button></div></div>
+  </div></section>
+</div>
+
+<div class="page diag" id="pg-diag" hidden>
+ <div class="lab">03 / Diagnostics</div>
+ <div class="kv"><span>Connection</span><b id="dstat">—</b><span>Link</span><b>115200 baud · Web Serial (desktop) / WebUSB (Android)</b><span>Protocol</span><b>VEL · SPD · MV · STEPS · SPM · ZERO · STOP</b></div>
+ <div id="log"></div>
+ <div class="note">Only data the controller actually reports is shown here (position and messages).</div>
+</div>
+</main>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+let ready=false, wake=null, port, writer, connected = false, spm = 400, hb = null;
+
+function log(t){const l=$("log");l.textContent+=t+"\n";l.scrollTop=l.scrollHeight}
+function num(id){return parseFloat($(id).value)||0}
+function stepsRev(){return 200*Math.max(1,num("micro"))}
+function rpm(mmps){return (mmps*spm*60/stepsRev())}
+
+function save(){try{localStorage.setItem("xaxis",JSON.stringify({spm,micro:num("micro"),lead:num("lead")}))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem("xaxis")||"null");if(s){spm=s.spm;$("micro").value=s.micro;$("lead").value=s.lead}}catch(e){}}
+
+function refresh(){
+  $("spmRead").textContent=spm.toFixed(3);
+  $("stepsRevRead").textContent=stepsRev();
+  $("jogRpm").textContent=rpm(num("jogSpd")).toFixed(1)+" RPM";
+  $("mvRpm").textContent="≈ "+rpm(num("mvSpd")).toFixed(1)+" RPM at this speed";
+  $("joyRead").textContent=currentVel().toFixed(1)+" mm/s";
+}
+function currentVel(){return num("maxSpd")*parseFloat($("joy").value)/100}
+
+async function send(line){
+  if(!connected)return;
+  try{await writer.write(line+"\n")}catch(e){log("Write failed: "+e.message)}
+}
+
+// Chrome on Android's Web Serial only lists Bluetooth ports, so on Android we talk to the
+// Uno's USB-serial chip (CDC-ACM) directly over WebUSB and expose the same port interface.
+class UsbCdcPort{
+  static async request(){
+    const dev=await navigator.usb.requestDevice({filters:[{vendorId:0x2341},{vendorId:0x2a03},{classCode:2}]});
+    return new UsbCdcPort(dev);
+  }
+  constructor(dev){this.dev=dev}
+  async open({baudRate}){
+    const d=this.dev;
+    await d.open();
+    if(d.configuration===null)await d.selectConfiguration(1);
+    let comm=null,data=null;
+    for(const i of d.configuration.interfaces){
+      const a=i.alternates[0];
+      if(a.interfaceClass===2&&!comm)comm=i;
+      if(a.interfaceClass===10&&!data)data=i;
+    }
+    if(!comm||!data)throw new Error("No CDC serial interface found (is this a CH340 clone?)");
+    await d.claimInterface(comm.interfaceNumber);
+    await d.claimInterface(data.interfaceNumber);
+    const eps=data.alternates[0].endpoints;
+    const epIn=eps.find(e=>e.direction==="in"&&e.type==="bulk").endpointNumber;
+    const epOut=eps.find(e=>e.direction==="out"&&e.type==="bulk").endpointNumber;
+    const lc=new DataView(new ArrayBuffer(7));
+    lc.setUint32(0,baudRate,true);lc.setUint8(4,0);lc.setUint8(5,0);lc.setUint8(6,8);
+    const idx=comm.interfaceNumber;
+    await d.controlTransferOut({requestType:"class",recipient:"interface",request:0x20,value:0,index:idx},lc.buffer);
+    await d.controlTransferOut({requestType:"class",recipient:"interface",request:0x22,value:0x03,index:idx});
+    this.closed=false;
+    this.readable=new ReadableStream({
+      pull:async ctrl=>{
+        // Keep reading until we actually have data. Returning without enqueuing would
+        // stop the stream, the Uno's TX buffer would fill up, and the motor would freeze.
+        try{
+          while(true){
+            const r=await d.transferIn(epIn,64);
+            if(r.status==="stall"){await d.clearHalt("in",epIn);continue}
+            if(r.data&&r.data.byteLength){ctrl.enqueue(new Uint8Array(r.data.buffer,r.data.byteOffset,r.data.byteLength));return}
+          }
+        }catch(e){try{ctrl.close()}catch(_){}}
+      }
+    });
+    this.writable=new WritableStream({write:chunk=>d.transferOut(epOut,chunk)});
+  }
+  async close(){try{await this.dev.close()}catch(e){}}
+}
+
+async function connect(){
+  const useUsb=/Android/i.test(navigator.userAgent)||!("serial" in navigator);
+  if(useUsb?!("usb" in navigator):!("serial" in navigator)){alert("Use Chrome or Edge.");return}
+  try{
+    port=useUsb?await UsbCdcPort.request():await navigator.serial.requestPort();
+    await port.open({baudRate:115200});
+    const enc=new TextEncoderStream();
+    enc.readable.pipeTo(port.writable);
+    writer=enc.writable.getWriter();
+    connected=true;
+    try{wake=await navigator.wakeLock.request("screen")}catch(e){} // keep tablet awake
+    $("dot").classList.add("on");$("status").textContent="Initializing…";
+    $("connect").textContent="Disconnect";
+    readLoop();
+    setTimeout(()=>{if(!connected)return;send("SPM "+spm);ready=true;$("status").textContent="Connected";updateEnabled()},2200); // Uno resets on connect
+  }catch(e){log("Connect failed: "+e.message)}
+}
+async function disconnect(){ready=false;
+  await send("STOP");connected=false;
+  try{writer.releaseLock();await port.close()}catch(e){}
+  $("dot").classList.remove("on");$("status").textContent="Not connected";$("connect").textContent="Connect Arduino";
+}
+async function readLoop(){
+  const dec=new TextDecoderStream();
+  port.readable.pipeTo(dec.writable).catch(()=>{});
+  const r=dec.readable.getReader();let buf="";
+  try{while(true){
+    const {value,done}=await r.read();if(done)break;
+    buf+=value;let i;
+    while((i=buf.indexOf("\n"))>=0){handle(buf.slice(0,i).trim());buf=buf.slice(i+1)}
+  }}catch(e){}
+  if(connected){connected=false;ready=false;$("dot").classList.remove("on");$("status").textContent="Connection lost";$("connect").textContent="Connect Arduino"}
+}
+function handle(l){
+  if(l.startsWith("POS ")){const p=l.split(" ");const mm=parseInt(p[1])/spm;posMM=mm;$("pos").textContent=mm.toFixed(3);moveCarriage(mm)}
+  else if(l&&!l.startsWith("ACK")){log(l)}
+}
+
+// Continuous velocity with a heartbeat so the Arduino stops if the UI goes away
+function setVel(v){if(v!==0&&!canMove())return;
+  clearInterval(hb);
+  if(v===0){send("VEL 0");return}
+  send("VEL "+v);
+  hb=setInterval(()=>send("VEL "+v),100);
+}
+function holdButton(btn,sign){
+  const start=e=>{e.preventDefault();if(!canMove())return;btn.setPointerCapture(e.pointerId);btn.classList.add("on");setVel(sign*num("jogSpd"))};
+  const end=()=>{btn.classList.remove("on");setVel(0)};
+  btn.addEventListener("pointerdown",start);
+  btn.addEventListener("pointerup",end);btn.addEventListener("pointercancel",end);btn.addEventListener("lostpointercapture",end);
+}
+holdButton($("jcw"),1);holdButton($("jccw"),-1);
+
+const joy=$("joy");
+joy.addEventListener("input",()=>{if(!canMove()){joy.value=0;refresh();return}refresh();setVel(currentVel())});
+const joyRelease=()=>{joy.value=0;refresh();setVel(0)};
+joy.addEventListener("pointerup",joyRelease);joy.addEventListener("pointercancel",joyRelease);joy.addEventListener("lostpointercapture",joyRelease);
+joy.addEventListener("keyup",e=>{if(e.key.startsWith("Arrow"))joyRelease()});
+
+function move(sign){if(!canMove())return;
+  const d=num("dist");if(d<=0)return;
+  send("SPD "+num("mvSpd"));send("MV "+(sign*d));
+}
+
+
+function setSpm(v){if(v>0){spm=v;send("SPM "+spm);save();refresh()}}
+$("applyLead").onclick=()=>{const l=num("lead");if(l>0)setSpm(stepsRev()/l)};
+$("runTest").onclick=()=>{if(!canMove())return;testN=num("testSteps");send("SPD "+num("mvSpd"));send("STEPS "+testN);log("Moving "+testN+" steps. Measure the distance and enter it.")};
+let testN=0;
+$("applyMeas").onclick=()=>{const m=num("measured");if(m>0&&testN!==0)setSpm(Math.abs(testN)/m);else log("Run a test first, then enter the measured distance.")};
+
+$("zero").onclick=()=>send("ZERO");
+$("estop").onclick=()=>{clearTarget();clearInterval(hb);joy.value=0;send("STOP");send("STOP");stopAll()};
+$("connect").onclick=()=>connected?disconnect():connect();
+["jogSpd","mvSpd","maxSpd","micro"].forEach(id=>$(id).addEventListener("input",refresh));
+$("micro").addEventListener("change",save);
+window.addEventListener("keydown",e=>{if(e.code==="Space"&&e.target.tagName!=="INPUT"){e.preventDefault();$("estop").click()}});
+
+load();refresh();
+
+// ================= UI layer (visual only; no hardware logic) =================
+const axes=(()=>{try{return JSON.parse(localStorage.getItem("xaxes")||'["X"]')}catch(e){return["X"]}})();
+let curAxis="X",mvDir=1,mode="jog";
+const LIVE={X:true};                       // only X has firmware support so far
+function axisLive(){return !!LIVE[curAxis]}
+function canMove(){return connected&&ready&&axisLive()}
+function stopAll(){clearTarget();clearInterval(hb);joy.value=0;refresh();document.querySelectorAll(".jog.on").forEach(b=>b.classList.remove("on"));if(connected){send("VEL 0");send("STOP")}}
+function updateEnabled(){
+  const on=canMove();
+  document.querySelectorAll("[data-move]").forEach(e=>e.disabled=!on);
+  document.body.classList.toggle("off",!on);
+  $("hint").textContent=!connected?"Connect the Arduino to enable movement.":!ready?"Initializing controller…":!axisLive()?"Axis "+curAxis+" firmware is not installed yet. Controls are disabled.":"";
+}
+setInterval(()=>{updateEnabled();$("dstat").textContent=!connected?"Disconnected":ready?"Connected · ready":"Initializing"},400);
+
+// pages and modes (switching always stops motion first)
+function showPage(p){stopAll();document.querySelectorAll(".page").forEach(e=>e.hidden=e.id!=="pg-"+p);document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("act",b.dataset.page===p))}
+function showMode(m){stopAll();mode=m;document.querySelectorAll(".mp").forEach(e=>e.hidden=e.id!=="p-"+m);document.querySelectorAll("[data-mode]").forEach(b=>b.classList.toggle("act",b.dataset.mode===m))}
+document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>showPage(b.dataset.page));
+document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>showMode(b.dataset.mode));
+document.querySelectorAll("[data-dir]").forEach(b=>b.onclick=()=>{mvDir=+b.dataset.dir;document.querySelectorAll("[data-dir]").forEach(x=>x.classList.toggle("act",x===b))});
+$("mvgo").onclick=()=>move(mvDir);
+
+// axes (hidden until toggled)
+function drawAxes(){
+  const box=$("axchips");box.innerHTML="";
+  axes.forEach(a=>{const b=document.createElement("button");b.textContent=a;b.className="chip"+(a===curAxis?" act":"");b.onclick=()=>{stopAll();curAxis=a;$("axname").textContent=a;$("axlabel").textContent=a+"-AXIS POSITION";if(!LIVE[a])$("pos").textContent="—";drawAxes();updateEnabled()};box.appendChild(b)});
+  const n=["Y","Z","A","B"].find(l=>!axes.includes(l));
+  if(n){const b=document.createElement("button");b.textContent="+ Add "+n;b.className="chip add";b.onclick=()=>{axes.push(n);try{localStorage.setItem("xaxes",JSON.stringify(axes))}catch(e){}drawAxes()};box.appendChild(b)}
+}
+$("axtoggle").onclick=()=>{const h=$("axrow").hidden=!$("axrow").hidden;$("axtoggle").classList.toggle("act",!h);if(h&&curAxis!=="X"){curAxis="X";$("axname").textContent="X";$("axlabel").textContent="X-AXIS POSITION";drawAxes()}};
+drawAxes();
+
+// safety: leaving the page, losing focus, hiding the tab
+window.addEventListener("blur",stopAll);window.addEventListener("pagehide",stopAll);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)stopAll()});
+
+// calibration live preview
+function preview(){const m=num("measured"),n=num("testSteps");$("calcOut").textContent=(m>0&&n>0)?(Math.abs(n)/m).toFixed(3)+" steps/mm  ("+(stepsRev()/(Math.abs(n)/m)).toFixed(3)+" mm per rev)":"—"}
+["measured","testSteps","micro"].forEach(i=>$(i).addEventListener("input",preview));
+$("lead").addEventListener("input",()=>{const l=num("lead");$("leadOut").textContent=l>0?(stepsRev()/l).toFixed(3)+" steps/mm":"—"});
+
+// mechanism: relative carriage position (a 0-100 mm window, not an absolute coordinate)
+function moveCarriage(mm){const t=Math.max(0,Math.min(100,mm))/100;$("carriage").setAttribute("transform","translate("+(t*118).toFixed(1)+" 0)");window.dispatchEvent(new CustomEvent("axispos",{detail:mm}))}
+let vz=1;const VB=[0,0,360,210];
+function zoom(f){vz=Math.max(.6,Math.min(2.4,vz*f));const w=350/vz,h=170/vz;$("mech").setAttribute("viewBox",(180-w/2)+" "+(97-h/2)+" "+w+" "+h)}
+$("zin").onclick=()=>zoom(1.2);$("zout").onclick=()=>zoom(1/1.2);$("zrst").onclick=()=>{vz=1;zoom(1)};
+document.querySelectorAll(".part").forEach(p=>{p.addEventListener("mouseenter",()=>$("hov").textContent=p.dataset.n);p.addEventListener("mouseleave",()=>$("hov").textContent="")});
+
+// atmospheric particle cloud (decorative; never touches the serial layer)
+(function(){
+  const c=$("bg"),g=c.getContext("2d"),reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let W,H,mx=0,my=0,t=0,skip=1,last=performance.now(),slow=0,run=true;
+  const COLS=90,ROWS=34;
+  function size(){const d=Math.min(devicePixelRatio||1,1.5);W=c.width=innerWidth*d;H=c.height=innerHeight*d;c.style.width=innerWidth+"px";c.style.height=innerHeight+"px"}
+  size();addEventListener("resize",size);
+  addEventListener("pointermove",e=>{mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5},{passive:true});
+  document.addEventListener("visibilitychange",()=>{run=!document.hidden;if(run)requestAnimationFrame(frame)});
+  function frame(now){
+    if(!run)return;
+    const dt=now-last;last=now;
+    if(dt>26){slow++;if(slow>20&&skip<4){skip++;slow=0}}else slow=Math.max(0,slow-1);
+    g.clearRect(0,0,W,H);
+    for(let j=0;j<ROWS;j+=skip){
+      const v=j/ROWS;                       // 0 = far, 1 = near
+      const par=(.3+v)*mx*W*.04, parY=(.3+v)*my*H*.03;
+      for(let i=0;i<COLS*2;i++){
+        const u=i/(COLS*2);
+        const wv=Math.sin(u*5.5+t+v*2.2)*.5+Math.sin(u*12-t*1.4+v*5)*.22+Math.sin(u*27+t*.8+v*9)*.05;
+        const sx=W*(u*1.25-.12)+par;
+        const sy=H*(.47+.42*v)-wv*H*(.07+.16*v)+parY;
+        if(sy<0||sy>H)continue;
+        const fade=Math.min(1,Math.max(0,(u-.3)/.35));
+        const a=fade*(.1+.55*v)*(.35+Math.max(0,wv)*.9)*(1-Math.max(0,v-.8)*3);
+        if(a<.02)continue;
+        g.fillStyle=(i+j)%6?"rgba(227,38,54,"+a.toFixed(3)+")":"rgba(150,150,150,"+(a*.55).toFixed(3)+")";
+        const z=(.9+v*1.9)*(W/1500+.6);g.fillRect(sx,sy,z,z);
+      }
+    }
+    if(!reduce)t+=.006;
+    if(!reduce||t===0)requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  if(reduce)setTimeout(()=>{t=1;last=performance.now()},0);
+})();
+
+// ---- drag-to-move: the 3D carriage sets a target; a proportional loop drives the existing VEL command ----
+let posMM=0,target=null,fol=null,dragArmed=false,cmdV=0;
+function winRange(){let a=num("wmin"),b=num("wmax");return b>a?[a,b]:[0,100]}
+function clearTarget(){cmdV=0;target=null;if(fol){clearInterval(fol);fol=null}}
+function setTarget(mm){
+  if(!canMove())return;
+  const [a,b]=winRange();target=Math.max(a,Math.min(b,mm));
+  if(!fol){clearInterval(hb);fol=setInterval(follow,100)}
+}
+function follow(){
+  if(target===null||!canMove()){const was=fol;clearTarget();if(was&&connected)send("VEL 0");return}
+  const e=target-posMM;
+  if(Math.abs(e)<0.05){clearTarget();send("VEL 0");return}
+  // Speed is capped at the jog speed and ramped gently (3 mm/s per second) so the motor never lurches.
+  const cap=Math.max(0.1,num("jogSpd")),want=Math.sign(e)*Math.min(cap,Math.max(0.3,Math.abs(e)));
+  cmdV+=Math.max(-0.3,Math.min(0.3,want-cmdV));
+  send("VEL "+cmdV.toFixed(2));
+}
+$("armBtn").onclick=()=>{stopAll();dragArmed=!dragArmed;$("armBtn").textContent="DRAG TO MOVE: "+(dragArmed?"ON":"OFF");$("armBtn").classList.toggle("act",dragArmed)};
+["wmin","wmax"].forEach(i=>$(i).addEventListener("change",()=>{try{localStorage.setItem("xwin",JSON.stringify([num("wmin"),num("wmax")]))}catch(e){}}));
+try{const w=JSON.parse(localStorage.getItem("xwin")||"null");if(w){$("wmin").value=w[0];$("wmax").value=w[1]}}catch(e){}
+window.__axis={canMove:()=>canMove(),armed:()=>dragArmed,setTarget,target:()=>target,win:winRange};
+updateEnabled();showMode("jog");$("lead").dispatchEvent(new Event("input"));preview();
+</script><script type="module">
+const $=id=>document.getElementById(id);
+try{
+const THREE=await import("three");
+const {OrbitControls}=await import("three/addons/controls/OrbitControls.js");
+const {RoundedBoxGeometry}=await import("three/addons/geometries/RoundedBoxGeometry.js");
+const {RoomEnvironment}=await import("three/addons/environments/RoomEnvironment.js");
+const A=window.__axis, reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const host=$("gl");host.hidden=false;
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:"high-performance"});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.75));
+renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+host.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+scene.environment=new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(),0.04).texture;
+const key=new THREE.DirectionalLight(0xffffff,1.6);key.position.set(150,300,220);scene.add(key);
+const rim=new THREE.DirectionalLight(0xff3040,1.1);rim.position.set(-250,90,-180);scene.add(rim);
+
+// ---- materials: brushed steel, black anodized aluminium ----
+const c=document.createElement("canvas");c.width=512;c.height=64;const g=c.getContext("2d");g.fillStyle="#808080";g.fillRect(0,0,512,64);
+for(let i=0;i<1100;i++){const l=Math.random()>.5?255:0;g.fillStyle="rgba("+l+","+l+","+l+","+Math.random()*.09+")";g.fillRect(Math.random()*512,Math.random()*64,20+Math.random()*140,1)}
+const br=new THREE.CanvasTexture(c);br.wrapS=br.wrapT=THREE.RepeatWrapping;
+const steel=new THREE.MeshStandardMaterial({color:0xd6d8dd,metalness:1,roughness:.28,bumpMap:br,bumpScale:.5,envMapIntensity:2.2});
+const steel2=new THREE.MeshStandardMaterial({color:0xb4b7bd,metalness:1,roughness:.34,envMapIntensity:2});
+const black=new THREE.MeshStandardMaterial({color:0x1c1d21,metalness:.6,roughness:.45,envMapIntensity:1.6});
+const hole=new THREE.MeshStandardMaterial({color:0x040404,roughness:.95});
+const redm=new THREE.MeshBasicMaterial({color:0xe32636,transparent:true,opacity:.35,depthWrite:false});
+
+const AY=27, XA=30, XB=250;
+const rb=(w,h,d,r,m)=>new THREE.Mesh(new RoundedBoxGeometry(w,h,d,3,r),m);
+const cyl=(r,l,m,seg=40)=>{const geo=new THREE.CylinderGeometry(r,r,l,seg);geo.rotateZ(Math.PI/2);return new THREE.Mesh(geo,m)};
+const put=(grp,mesh,x,y,z)=>{mesh.position.set(x,y,z);grp.add(mesh);return mesh};
+const part=(name)=>{const gr=new THREE.Group();gr.userData.part=name;scene.add(gr);return gr};
+
+// guide rails / base
+const rails=part("rails");
+put(rails,rb(376,4,54,1,black),130,-2,0);
+put(rails,rb(360,6,44,1.5,steel),130,3,0);
+const hg=new THREE.CylinderGeometry(2.3,2.3,.4,16);const holes=new THREE.InstancedMesh(hg,hole,26);const m4=new THREE.Matrix4();let k=0;
+for(let i=0;i<13;i++)for(const z of[-17,17]){m4.makeTranslation(-30+i*27,6.1,z);holes.setMatrixAt(k++,m4)}rails.add(holes);
+
+// motor
+const motor=part("motor");
+put(motor,rb(40,42,42,3,black),-80,AY,0);
+put(motor,rb(6,42,42,2,steel),-57,AY,0);
+put(motor,cyl(11,2,steel2),-53,AY,0);
+put(motor,cyl(2.5,26,steel2,24),-42,AY,0);
+for(const [y,z] of[[-15.5,-15.5],[-15.5,15.5],[15.5,-15.5],[15.5,15.5]])put(motor,cyl(1.4,1,hole,12),-53.6,AY+y,z);
+put(motor,cyl(9,26,steel),-40,AY,0);                 // coupling
+for(const x of[-50,-44,-36,-30])put(motor,cyl(9.25,1.2,black),x,AY,0);
+
+// leadscrew
+const screw=part("screw");
+put(screw,cyl(4,332,steel2,24),135,AY,0);
+const tg=new THREE.TorusGeometry(4.3,.9,6,18);tg.rotateY(Math.PI/2);
+const N=150,th=new THREE.InstancedMesh(tg,steel2,N);for(let i=0;i<N;i++){m4.makeTranslation(-28+i*2.2,AY,0);th.setMatrixAt(i,m4)}screw.add(th);
+for(const x of[-10,295]){put(rails,rb(22,34,34,2,black),x,23,0);put(rails,cyl(7,23,steel),x,AY,0)
+  for(const z of[-12,12])put(rails,cyl(2,.8,steel2,12),x,40.2,z).rotation.z=Math.PI/2*0}
+
+// carriage
+const car=part("carriage");
+put(car,rb(52,38,38,2,steel),0,AY,0);
+put(car,rb(52,4,38,1,black),0,10,0);
+put(car,rb(52,3,38,1,steel2),0,45,0);
+for(const x of[-17,17])for(const z of[-11,11]){const h=cyl(2.4,.5,hole,16);h.rotation.set(0,0,Math.PI/2);h.rotation.z=0;h.geometry=new THREE.CylinderGeometry(2.4,2.4,.5,16);put(car,h,x,46.7,z)}
+for(const z of[-10,10]){const h=cyl(2.2,.6,hole,16);put(car,h,26.2,AY+6,z)}
+car.position.set(XA,0,0);
+const tgt=rb(2,56,46,0.5,redm);tgt.position.set(XA,AY,0);tgt.visible=false;scene.add(tgt);
+
+// camera + controls
+const camera=new THREE.PerspectiveCamera(30,1,1,4000);
+const T0=new THREE.Vector3(108,22,0),P0=new THREE.Vector3(-5,190,610);
+camera.position.copy(P0);
+const controls=new OrbitControls(camera,renderer.domElement);controls.target.copy(T0);
+controls.enableDamping=!reduce;controls.maxPolarAngle=Math.PI*.49;controls.minDistance=150;controls.maxDistance=1700;controls.update();
+const reset=()=>{camera.position.copy(P0);controls.target.copy(T0);controls.update()};
+const dolly=f=>{camera.position.copy(controls.target).add(camera.position.clone().sub(controls.target).multiplyScalar(f))};
+$("zin").onclick=()=>dolly(.8);$("zout").onclick=()=>dolly(1.25);$("zrst").onclick=reset;
+
+function size(){const w=host.clientWidth||600,h=host.clientHeight||400;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+size();new ResizeObserver(size).observe(host);
+
+// labels (screen-space SVG overlay)
+const svg=$("lbl"),NS="http://www.w3.org/2000/svg";
+const defs=[["motor","Stepper Motor","Arduino controlled",()=>new THREE.Vector3(-80,AY+21,0),-20,-80],
+ ["screw","Leadscrew","Linear motion",()=>new THREE.Vector3(180,AY+5,0),70,-95],
+ ["carriage","Carriage","Moving platform",()=>new THREE.Vector3(car.position.x,48,0),-40,-85],
+ ["rails","Linear Guide Rails","Low-friction base",()=>new THREE.Vector3(60,6,22),-10,90]];
+const L=defs.map(d=>{const gr=document.createElementNS(NS,"g");
+ gr.innerHTML='<line stroke="#e32636" stroke-width="1"/><circle r="3.5" fill="#e32636"/><text font-size="15" fill="#f2f2f2"></text><text font-size="12" fill="#999"></text>';
+ svg.appendChild(gr);gr.querySelector("text").textContent=d[1];gr.querySelectorAll("text")[1].textContent=d[2];return{d,gr}});
+let hover=null;
+function labels(){const w=host.clientWidth,h=host.clientHeight;
+ for(const {d,gr} of L){const v=d[3]().project(camera);const x=(v.x+1)/2*w,y=(1-v.y)/2*h;
+  let tx=Math.min(w-130,Math.max(8,x+d[4])),ty=Math.min(h-30,Math.max(18,y+d[5]));
+  const ln=gr.querySelector("line");ln.setAttribute("x1",x);ln.setAttribute("y1",y);ln.setAttribute("x2",tx);ln.setAttribute("y2",ty);
+  gr.querySelector("circle").setAttribute("cx",x);gr.querySelector("circle").setAttribute("cy",y);
+  const t=gr.querySelectorAll("text");t[0].setAttribute("x",tx+4);t[0].setAttribute("y",ty-4);t[1].setAttribute("x",tx+4);t[1].setAttribute("y",ty+12);
+  const on=hover===d[0];t[0].setAttribute("fill",on?"#e32636":"#f2f2f2");gr.querySelector("circle").setAttribute("r",on?5.5:3.5)}}
+
+// picking
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),-AY),pt=new THREE.Vector3();
+const el=renderer.domElement;
+function aim(e){const r=el.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(ndc,camera)}
+function partAt(e){aim(e);const hit=ray.intersectObjects([rails,motor,screw,car],true)[0];if(!hit)return null;let o=hit.object;while(o&&!o.userData.part)o=o.parent;return o?o.userData.part:null}
+function planeX(e){aim(e);return ray.ray.intersectPlane(plane,pt)?pt.x:null}
+let dragging=false,grab=0;
+const toMM=x=>{const [a,b]=A.win();return a+(Math.max(XA,Math.min(XB,x))-XA)/(XB-XA)*(b-a)};
+const toX=mm=>{const [a,b]=A.win();return XA+Math.max(0,Math.min(1,(mm-a)/((b-a)||1)))*(XB-XA)};
+el.addEventListener("pointerdown",e=>{
+  if(partAt(e)!=="carriage")return;
+  if(!A.armed()){$("hov").textContent="Turn on DRAG TO MOVE to drag the carriage";return}
+  if(!A.canMove()){$("hov").textContent="Connect and wait for the controller to be ready";return}
+  const x=planeX(e);if(x===null)return;
+  controls.enabled=false;dragging=true;grab=car.position.x-x;el.setPointerCapture(e.pointerId);
+},true);
+el.addEventListener("pointermove",e=>{
+  if(dragging){const x=planeX(e);if(x!==null)A.setTarget(toMM(x+grab));return}
+  hover=partAt(e);$("hov").textContent=hover?({motor:"Stepper motor",screw:"Leadscrew",carriage:"Carriage",rails:"Guide rails"})[hover]:"";
+  el.style.cursor=hover==="carriage"&&A.armed()?"grab":"";
+});
+const end=()=>{if(dragging){dragging=false;controls.enabled=true}};
+["pointerup","pointercancel","lostpointercapture"].forEach(n=>el.addEventListener(n,end));
+window.addEventListener("blur",end);
+
+// render loop (paused when hidden); slow devices drop resolution
+let pos=0,last=performance.now(),slow=0;
+window.addEventListener("axispos",e=>{pos=e.detail});
+function frame(now){requestAnimationFrame(frame);
+  if(document.hidden||$("pg-motion").hidden)return;
+  const dt=now-last;last=now;if(dt>40&&++slow>40){renderer.setPixelRatio(1);size();slow=-9999}
+  car.position.x+=(toX(pos)-car.position.x)*.25;
+  const t=A.target();tgt.visible=t!==null;if(t!==null)tgt.position.x=toX(t);
+  controls.update();renderer.render(scene,camera);labels();
+  const [a,b]=A.win();$("relnote").textContent="model window "+a+" – "+b+" mm"+(pos<a||pos>b?" · position outside window":"");
+}
+requestAnimationFrame(frame);
+$("mech").style.display="none";
+window.__dbg={carScreen:()=>{const v=new THREE.Vector3(car.position.x,AY,0).project(camera);const r=el.getBoundingClientRect();return[r.left+(v.x+1)/2*r.width,r.top+(1-v.y)/2*r.height]}};
+}catch(err){console.warn("3D view unavailable, using 2D fallback:",err);const m=document.getElementById("mech");if(m)m.style.display="";}
+
+</script></body></html>
